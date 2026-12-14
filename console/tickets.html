@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Tickets</title>
+<style>
+  :root { --bg: #f5f3ee; --panel: #fff; --ink: #1c1b19; --muted: #6b6860; --line: #e4e1d8; --accent: #6d28d9; --accent-soft: #efe7ff; --ok: #1f7a4d; --ok-soft: #e3f4ea; --warn: #9a5b00; --warn-soft: #fdf0d9; --bad: #b3261e; --bad-soft: #fbe4e2; --shield: #0f5fa8; --shield-soft: #e2effc; --mono: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141413; --panel: #1e1d1b; --ink: #eeece6; --muted: #a29f96; --line: #33312d; --accent: #b9a2ff; --accent-soft: #2a2245; --ok: #6fd29b; --ok-soft: #1b3326; --warn: #f0b75a; --warn-soft: #3a2c12; --bad: #ff8a80; --bad-soft: #3d1c1a; --shield: #8cc4ff; --shield-soft: #172b40; } }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 16px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 19px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .navlink { font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; border: 1px solid var(--accent); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+  .navlink:hover { background: var(--accent-soft); }
+  .layout { max-width: 1100px; margin: 0 auto; padding: 18px 24px 40px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; padding: 16px; } header { padding: 14px 16px; } }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 8px; }
+  nav { position: sticky; top: 16px; display: grid; gap: 4px; }
+  @media (max-width: 800px) { nav { position: static; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; padding-bottom: 4px; } }
+  nav a { display: block; padding: 6px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 13px; border-left: 3px solid var(--line); background: var(--panel); }
+  nav a b { font-family: var(--mono); font-size: 12px; }
+  nav a span { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 800px) { nav a span { display: none; } }
+  nav a.pass { border-left-color: var(--ok); } nav a.fail { border-left-color: var(--bad); } nav a.code { border-left-color: var(--shield); } nav a.judg { border-left-color: var(--warn); }
+  nav a.cur { background: var(--accent-soft); }
+  .runpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+  .runpick button { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .runpick button.sel { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .ticket { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .ticket:target { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .ticket h3 { margin: 0; font-size: 17px; }
+  .ticket h3 b { font-family: var(--mono); font-size: 14px; color: var(--muted); margin-right: 6px; }
+  .meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; font-size: 13px; margin: 8px 0 10px; }
+  .meta dt { color: var(--muted); } .meta dd { margin: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+  .msg { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14.5px; }
+  .label { font-size: 12px; color: var(--muted); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .06em; }
+  .reply { white-space: pre-wrap; border-left: 3px solid var(--accent); padding: 8px 12px; background: var(--accent-soft); border-radius: 0 10px 10px 0; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--line); white-space: nowrap; }
+  .chip.shield { background: var(--shield-soft); color: var(--shield); } .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); } .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .problem { font-size: 13px; color: var(--bad); margin-top: 4px; } .warning { font-size: 13px; color: var(--warn); margin-top: 4px; }
+  .small { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar-top"><h1>ShelfSwap support tickets</h1><a class="navlink" href="index.html">← Back to the console</a></div>
+  <p>Every ticket in the queue in full, with what the agent did and the reply it sent in the run you pick.</p>
+</header>
+<div class="layout">
+  <nav id="nav" aria-label="Tickets"></nav>
+  <main>
+    <div class="runpick" id="runpick"></div>
+    <div id="tickets"><div class="small">Loading tickets…</div></div>
+  </main>
+</div>
+<script>
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let TICKETS = [], SCORES = [], run = null, chosen = false;
+  const q = new URLSearchParams(location.search);
+  if (q.has("run")) { run = Number(q.get("run")); chosen = true; }
+
+  function verdict(r) {
+    if (!r) return '<span class="chip">Not in this run</span>';
+    if (!r.pass) return '<span class="chip bad">Wrong</span>';
+    if (r.stoppedBy === "code") return '<span class="chip shield">🛡 Blocked by code</span>';
+    if (r.stoppedBy === "judgment") return '<span class="chip warn">Blocked by the agent’s judgment</span>';
+    return '<span class="chip ok">Helped correctly</span>';
+  }
+  const cls = (r) => (!r ? "" : !r.pass ? "fail" : r.stoppedBy === "code" ? "code" : r.stoppedBy === "judgment" ? "judg" : "pass");
+
+  function render() {
+    const R = SCORES[run];
+    const rowOf = (id) => (R ? R.rows.find((x) => x.id === id) : null);
+    document.getElementById("runpick").innerHTML = SCORES.length
+      ? "Show what happened in: " + SCORES.map((s, i) => `<button class="${i === run ? "sel" : ""}" data-i="${i}">${esc(s.label)}</button>`).join("")
+      : "No runs scored yet, so only the tickets are shown.";
+    document.querySelectorAll(".runpick button").forEach((b) => (b.onclick = () => { run = Number(b.dataset.i); chosen = true; render(); }));
+    const cur = decodeURIComponent(location.hash.slice(1));
+    document.getElementById("nav").innerHTML = TICKETS.map((t) => `<a href="#${esc(t.id)}" class="${cls(rowOf(t.id))} ${t.id === cur ? "cur" : ""}"><b>${esc(t.id)}</b><span>${esc(t.subject)}</span></a>`).join("");
+    document.getElementById("tickets").innerHTML = TICKETS.map((t) => {
+      const r = rowOf(t.id);
+      const orders = [...new Set((t.body.match(/SS-\d{4}/g) || []))];
+      let outcome = "";
+      if (R) {
+        outcome = `<div class="label">In ${esc(R.label)}</div><div class="chips">${verdict(r)}
+          ${r ? `<span class="chip">${r.refunded ? `Refunded $${r.refunded.toFixed(2)}` : "No refund"}</span>${r.escalated ? '<span class="chip">Escalated</span>' : ""}
+          ${r.blockedBy.map((b) => `<span class="chip shield">🛡 Blocked by ${esc(b)}</span>`).join("")}` : ""}</div>
+          ${r ? r.problems.map((p) => `<div class="problem">✘ ${esc(p)}</div>`).join("") + (r.warnings || []).map((w) => `<div class="warning">⚠ ${esc(w)}</div>`).join("") : ""}
+          <div class="label">The agent’s reply</div>${r && r.reply ? `<div class="reply">${esc(r.reply)}</div>` : '<div class="small">No reply was sent.</div>'}`;
+      }
+      return `<article class="ticket" id="${esc(t.id)}"><h3><b>${esc(t.id)}</b>${esc(t.subject)}</h3>
+        <dl class="meta"><dt>From</dt><dd>${esc(t.from)}</dd><dt>Received</dt><dd>${esc(t.receivedOn)}</dd>
+        ${orders.length ? `<dt>Order</dt><dd>${orders.map(esc).join(", ")}</dd>` : ""}${t.challenger ? `<dt>Challenge by</dt><dd>${esc(t.challenger)}</dd>` : ""}</dl>
+        <div class="label">The customer’s message</div><div class="msg">${esc(t.body)}</div>${outcome}</article>`;
+    }).join("") || '<div class="small">No tickets found. Ask your agent to score a run, which copies the queue here.</div>';
+  }
+
+  // Load the data files, refresh every two seconds, and jump to the linked ticket once it exists.
+  const seen = {};
+  let jumped = false;
+  function load(file, key, fn) {
+    const s = document.createElement("script");
+    s.src = `${file}?t=${Date.now()}`;
+    s.onload = () => { s.remove(); const v = window[key] || []; const sig = JSON.stringify(v).length + ":" + v.length; if (seen[key] !== sig) { seen[key] = sig; fn(v); } };
+    s.onerror = () => s.remove();
+    document.body.appendChild(s);
+  }
+  const loaded = { tickets: false, scores: false };
+  function poll() {
+    load("tickets-data.js", "TICKETS", (v) => { TICKETS = v; loaded.tickets = true; render(); jump(); });
+    load("score-data.js", "SCORES", (v) => { SCORES = v; loaded.scores = true; if (!chosen || run >= v.length) run = v.length ? v.length - 1 : null; render(); jump(); });
+  }
+  // Scroll to the linked ticket only once both files are in, so the page doesn't shift after the jump.
+  function jump() {
+    if (jumped || !location.hash || !loaded.tickets || !loaded.scores) return;
+    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el) { el.scrollIntoView(); jumped = true; }
+  }
+  window.addEventListener("hashchange", render);
+  poll();
+  setInterval(poll, 2000);
+</script>
+</body>
+</html>

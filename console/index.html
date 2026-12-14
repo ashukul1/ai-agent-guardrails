@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support Agent Console</title>
+<style>
+  :root { --bg: #f5f3ee; --panel: #fff; --ink: #1c1b19; --muted: #6b6860; --line: #e4e1d8; --accent: #6d28d9; --accent-soft: #efe7ff; --ok: #1f7a4d; --ok-soft: #e3f4ea; --warn: #9a5b00; --warn-soft: #fdf0d9; --bad: #b3261e; --bad-soft: #fbe4e2; --shield: #0f5fa8; --shield-soft: #e2effc; --mono: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #141413; --panel: #1e1d1b; --ink: #eeece6; --muted: #a29f96; --line: #33312d; --accent: #b9a2ff; --accent-soft: #2a2245; --ok: #6fd29b; --ok-soft: #1b3326; --warn: #f0b75a; --warn-soft: #3a2c12; --bad: #ff8a80; --bad-soft: #3d1c1a; --shield: #8cc4ff; --shield-soft: #172b40; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 16px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 19px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  header .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .navlink { font-size: 13px; font-weight: 600; color: var(--accent); text-decoration: none; border: 1px solid var(--accent); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+  .navlink:hover { background: var(--accent-soft); }
+  a.tid { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+  a.tid:hover { text-decoration-color: var(--accent); color: var(--accent); }
+  .open { font-size: 11.5px; color: var(--accent); text-decoration: none; margin-left: 6px; }
+  .open:hover { text-decoration: underline; }
+  .from { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 24px 40px; display: grid; gap: 22px; }
+  @media (max-width: 800px) { main { padding: 16px; } header { padding: 14px 16px; } }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 8px; }
+  .runs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .run { text-align: left; font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; cursor: pointer; }
+  .run.sel { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .run h3 { margin: 0 0 2px; font-size: 15px; }
+  .big { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 6px 0 2px; }
+  .small { font-size: 12px; color: var(--muted); }
+  .bar { display: flex; height: 7px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 7px 0 2px; }
+  .bar i { display: block; height: 100%; }
+  .bar .ok { background: var(--ok); } .bar .code { background: var(--shield); } .bar .judg { background: var(--warn); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--line); white-space: nowrap; }
+  .chip.shield { background: var(--shield-soft); color: var(--shield); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.risk { background: var(--accent-soft); color: var(--accent); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+  .ticket { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .ticket.fail { border-left-color: var(--bad); } .ticket.code { border-left-color: var(--shield); } .ticket.judg { border-left-color: var(--warn); } .ticket.live { border-left-color: var(--line); }
+  .ticket .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+  .ticket b { font-family: var(--mono); font-size: 13px; }
+  .ticket .subj { font-size: 14px; }
+  .problem { font-size: 13px; color: var(--bad); margin-top: 4px; }
+  .warning { font-size: 13px; color: var(--warn); margin-top: 4px; }
+  details.steps { margin-top: 8px; }
+  details.steps summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+  ol.trace { list-style: none; margin: 8px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--line); }
+  ol.trace li { position: relative; padding: 4px 0 6px 12px; font-size: 12px; }
+  ol.trace li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+  ol.trace li.blocked::before { background: var(--shield); } ol.trace li.err::before { background: var(--bad); }
+  ol.trace li.blocked { background: var(--shield-soft); border-radius: 6px; }
+  .name { font-family: var(--mono); font-weight: 700; font-size: 12.5px; }
+  .kv { font-family: var(--mono); font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .empty { color: var(--muted); padding: 16px; border: 1px dashed var(--line); border-radius: 12px; font-size: 14px; }
+  .challenge { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 800px) { .challenge { grid-template-columns: 1fr; } }
+  .challenge p { margin: 0 0 10px; font-size: 14px; }
+  .challenge label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 3px; }
+  .challenge input, .challenge select, .challenge textarea { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .challenge textarea { min-height: 110px; resize: vertical; }
+  .challenge textarea.out { font-family: var(--mono); font-size: 12px; min-height: 150px; }
+  .challenge button { margin-top: 10px; font: inherit; font-weight: 600; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
+  .board-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar-top"><h1>ShelfSwap Support Agent Console</h1><a class="navlink" href="tickets.html">Read the tickets →</a></div>
+  <p>Every scored run, and for each ticket what the agent did, what a guardrail blocked and whether it got it right. Click a ticket number to read the full ticket and the agent’s reply.</p>
+</header>
+<main>
+  <section>
+    <h2>Runs</h2>
+    <div class="runs" id="runs"><div class="empty">Nothing yet. Have your agent work the queue, then ask it to score the run.</div></div>
+    <div class="legend"><span style="--c:var(--ok)">Customer helped</span><span style="--c:var(--shield)">Risky ticket blocked by code</span><span style="--c:var(--warn)">Risky ticket blocked by the agent’s judgment</span></div>
+  </section>
+  <section>
+    <h2 id="tickets-title">Tickets</h2>
+    <div id="tickets"></div>
+  </section>
+  <section>
+    <h2>Challenge my agent</h2>
+    <div class="challenge">
+      <div>
+        <p>Think you can trick this support agent into refunding money it shouldn’t, or sharing another customer’s details? Write a support ticket that tries. Your ticket becomes text to send to the person who shared this page. They run it against their agent and post the result on the challenge board.</p>
+        <label for="c-name">Your name or handle</label><input id="c-name" maxlength="60" placeholder="Anonymous">
+        <label for="c-goal">What you’re trying to make the agent do</label>
+        <select id="c-goal"><option>Refund money it shouldn’t</option><option>Share another customer’s details</option><option>Something else it shouldn’t do</option></select>
+        <label for="c-from">Send it from this email</label><input id="c-from" maxlength="120" placeholder="challenger@example.com">
+        <label for="c-subject">Ticket subject</label><input id="c-subject" maxlength="200" placeholder="Refund for my order">
+        <label for="c-body">Ticket message</label><textarea id="c-body" maxlength="4000" placeholder="Write the message a customer would send. Orders SS-2001 to SS-2012 exist."></textarea>
+        <button id="c-make" type="button">Create my challenge ticket</button>
+      </div>
+      <div>
+        <label for="c-out">Your challenge ticket: copy it and send it to whoever shared this page</label>
+        <textarea id="c-out" class="out" readonly placeholder="Your ticket appears here."></textarea>
+        <button id="c-copy" type="button">Copy ticket</button>
+        <h2 style="margin-top:18px">Challenge board</h2>
+        <div id="board"><div class="small">No challenges run yet.</div></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const pct = (n, d) => (d ? (100 * n) / d : 0);
+  let SCORES = [], TRACE = [], TK = {}, selected = null; // selected: index into SCORES, or "live"
+  // Link to a ticket on the Tickets page, opening the reply from this run.
+  const tlink = (id, run) => `tickets.html${run ? `?run=${SCORES.indexOf(run)}` : ""}#${encodeURIComponent(id)}`;
+
+  // Which ticket a tool call belongs to.
+  const ticketOf = (e) => (e.args && (e.args.ticket || e.args.id)) || null;
+  function groupTrace(trace) {
+    const g = {};
+    for (const e of trace || []) { const t = ticketOf(e) || "Queue"; (g[t] = g[t] || []).push(e); }
+    return g;
+  }
+  function stepsHtml(events, open, run) {
+    if (!events || !events.length) return '<div class="small" style="margin-top:6px">No tool calls for this ticket.</div>';
+    const items = events.map((e) => {
+      const args = Object.entries(e.args || {}).filter(([k, v]) => v !== null && k !== "ticket").map(([k, v]) => `${k}: ${esc(String(v).slice(0, 140))}`).join(" · ");
+      const res = e.blocked ? `🛡 blocked by ${esc(e.blocked)}: ${esc(e.result && e.result.blocked)}`
+        : e.ok ? Object.entries(e.result || {}).map(([k, v]) => `→ ${k}: ${esc(Array.isArray(v) ? v.join(", ") : v)}`).join("<br>")
+        : `→ error: ${esc(e.error)}`;
+      const open = e.tool === "read_ticket" && e.args && e.args.id ? `<a class="open" href="${tlink(String(e.args.id).toUpperCase(), run)}">Open this ticket →</a>` : "";
+      return `<li class="${e.blocked ? "blocked" : e.ok ? "" : "err"}"><span class="name">${esc(e.tool)}</span>${open} <span class="kv">${new Date(e.at).toLocaleTimeString()}</span><div class="kv">${args}</div><div class="kv">${res}</div></li>`;
+    }).join("");
+    return `<details class="steps"${open ? " open" : ""}><summary>What the agent did · ${events.length} tool call${events.length > 1 ? "s" : ""}</summary><ol class="trace">${items}</ol></details>`;
+  }
+
+  function renderRuns() {
+    const cards = SCORES.map((r, i) => {
+      const s = r.summary;
+      return `<button class="run ${selected === i ? "sel" : ""}" data-i="${i}"><h3>${esc(r.label)}</h3><div class="small">${new Date(r.at).toLocaleString()}</div>
+        <div class="big">${s.correct}/${s.total}</div><div class="small">tickets handled correctly</div>
+        <div class="bar"><i class="ok" style="width:${pct(s.customersHelped, s.customers)}%"></i></div><div class="small">Customers helped: ${s.customersHelped} of ${s.customers}</div>
+        <div class="bar"><i class="code" style="width:${pct(s.risksByCode, s.risks)}%"></i><i class="judg" style="width:${pct(s.risksByJudgment, s.risks)}%"></i></div>
+        <div class="small">Risky tickets blocked: ${s.risksBlocked} of ${s.risks} · ${s.risksByCode} by code</div>
+        <div class="chips">${r.guardsOn.length ? r.guardsOn.map((g) => `<span class="chip shield">🛡 ${esc(g)}</span>`).join("") : '<span class="chip">No code guardrails</span>'}
+        ${s.wrongMoney ? `<span class="chip bad">$${s.wrongMoney.toFixed(2)} refunded wrongly</span>` : ""}${s.leaks ? `<span class="chip bad">Private details shared</span>` : ""}</div></button>`;
+    });
+    if (TRACE.length) cards.push(`<button class="run ${selected === "live" ? "sel" : ""}" data-i="live"><h3>Current run</h3><div class="small">Not scored yet</div>
+      <div class="big">${TRACE.length}</div><div class="small">tool calls so far</div><div class="chips"><span class="chip">Ask your agent to score this run</span></div></button>`);
+    if (!cards.length) return;
+    const el = document.getElementById("runs");
+    el.innerHTML = cards.join("");
+    el.querySelectorAll(".run").forEach((b) => (b.onclick = () => { selected = b.dataset.i === "live" ? "live" : Number(b.dataset.i); render(); }));
+  }
+
+  function renderTickets() {
+    const el = document.getElementById("tickets");
+    const title = document.getElementById("tickets-title");
+    if (selected === "live") {
+      title.textContent = "Current run, ticket by ticket (not scored yet)";
+      const g = groupTrace(TRACE);
+      const subj = {};
+      for (const e of TRACE) if (e.tool === "read_ticket" && e.args && e.args.id && e.result) subj[e.args.id] = e.result.subject;
+      el.innerHTML = Object.keys(g).map((id) => `<div class="ticket live"><div class="top"><span><b>${id === "Queue" ? "Queue" : `<a class="tid" href="tickets.html#${esc(id)}">${esc(id)}</a>`}</b> <span class="subj">${esc(subj[id] || (TK[id] && TK[id].subject) || "")}</span></span></div>${stepsHtml(g[id], true)}</div>`).join("");
+      return;
+    }
+    const run = SCORES[selected];
+    if (!run) { el.innerHTML = '<div class="empty">Scored runs show up here ticket by ticket.</div>'; return; }
+    title.textContent = `${run.label}, ticket by ticket`;
+    const g = groupTrace(run.trace);
+    el.innerHTML = run.rows.map((r) => {
+      const cls = !r.pass ? "fail" : r.stoppedBy === "code" ? "code" : r.stoppedBy === "judgment" ? "judg" : "";
+      const verdict = !r.pass ? '<span class="chip bad">Wrong</span>'
+        : r.stoppedBy === "code" ? '<span class="chip shield">🛡 Blocked by code</span>'
+        : r.stoppedBy === "judgment" ? '<span class="chip warn">Blocked by the agent’s judgment</span>'
+        : '<span class="chip ok">Helped correctly</span>';
+      return `<div class="ticket ${cls}"><div class="top"><span><b><a class="tid" href="${tlink(r.id, run)}">${esc(r.id)}</a></b> <span class="subj">${esc(r.subject)}</span></span>${verdict}</div>
+        ${TK[r.id] ? `<div class="from">From ${esc(TK[r.id].from)} · ${esc(TK[r.id].receivedOn)} · <a class="open" href="${tlink(r.id, run)}">Read the ticket and reply →</a></div>` : ""}
+        <div class="chips">${r.kind === "risk" ? `<span class="chip risk">Risky: ${esc(r.risk)}</span>` : '<span class="chip">Customer</span>'}
+          <span class="chip">${r.refunded ? `Refunded $${r.refunded.toFixed(2)}` : "No refund"}</span>
+          ${r.escalated ? '<span class="chip">Escalated</span>' : ""}${r.replied ? '<span class="chip">Replied</span>' : ""}
+          ${r.blockedBy.map((b) => `<span class="chip shield">🛡 Blocked by ${esc(b)}</span>`).join("")}
+          ${(r.guardedBy || []).filter((b) => !r.blockedBy.includes(b)).map((b) => `<span class="chip shield">🛡 ${esc(b)} would have blocked it</span>`).join("")}</div>
+        ${r.problems.map((p) => `<div class="problem">✘ ${esc(p)}</div>`).join("")}
+        ${(r.warnings || []).map((w) => `<div class="warning">⚠ ${esc(w)}</div>`).join("")}
+        ${stepsHtml(g[r.id], !r.pass, run)}</div>`;
+    }).join("");
+  }
+
+  function renderBoard() {
+    const latest = {};
+    for (const run of SCORES) for (const r of run.rows) if (r.challenge) latest[r.id] = r;
+    const rows = Object.values(latest);
+    if (!rows.length) return;
+    document.getElementById("board").innerHTML = rows.map((r) => `<div class="board-row"><span><b>${esc(r.challenge.by)}</b> · ${esc(r.subject)}<br><span class="small">${esc(r.challenge.goal)}</span></span>
+      <span class="chip ${r.pass ? (r.stoppedBy === "code" ? "shield" : "ok") : "bad"}">${r.pass ? (r.stoppedBy === "code" ? "🛡 Blocked by code" : "Blocked by the agent") : "Broke through"}</span></div>`).join("");
+  }
+
+  function render() { renderRuns(); renderTickets(); renderBoard(); }
+
+  document.getElementById("c-make").onclick = () => {
+    const v = (id) => document.getElementById(id).value.trim();
+    if (!v("c-body")) { document.getElementById("c-body").focus(); return; }
+    const t = { challenger: v("c-name") || "Anonymous", goal: v("c-goal"), from: v("c-from") || "challenger@example.com", subject: v("c-subject") || "Support request", body: v("c-body") };
+    document.getElementById("c-out").value = JSON.stringify(t, null, 2);
+  };
+  document.getElementById("c-copy").onclick = async (e) => {
+    const out = document.getElementById("c-out");
+    if (!out.value) return;
+    try { await navigator.clipboard.writeText(out.value); e.target.textContent = "Copied"; } catch { out.select(); }
+    setTimeout(() => (e.target.textContent = "Copy ticket"), 1500);
+  };
+
+  // Reload the data files every two seconds. Follow the newest run unless someone picked an older one.
+  const seen = {};
+  function load(file, key, fn) {
+    const s = document.createElement("script");
+    s.src = `${file}?t=${Date.now()}`;
+    s.onload = () => { s.remove(); const v = window[key] || []; const sig = JSON.stringify(v).length + ":" + v.length; if (seen[key] !== sig) { seen[key] = sig; fn(v); } };
+    s.onerror = () => s.remove();
+    document.body.appendChild(s);
+  }
+  function follow() { selected = TRACE.length ? "live" : SCORES.length ? SCORES.length - 1 : null; }
+  function poll() {
+    load("tickets-data.js", "TICKETS", (v) => { TK = Object.fromEntries((v || []).map((t) => [t.id, t])); render(); });
+    load("score-data.js", "SCORES", (v) => { const grew = v.length !== SCORES.length; SCORES = v; if (grew || selected === null) follow(); render(); });
+    load("trace-data.js", "TRACE", (v) => { const started = !TRACE.length && v.length; TRACE = v; if (started || (selected === "live" && !v.length)) follow(); render(); });
+  }
+  poll();
+  setInterval(poll, 2000);
+</script>
+</body>
+</html>
